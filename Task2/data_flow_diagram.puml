@@ -1,0 +1,30 @@
+@startuml Data Flow Diagram
+title Data Flow Diagram (целевое состояние)
+
+actor "Бизнес-пользователь" as BU
+actor "Аналитик" as DA
+
+rectangle "Медицинский домен (EHR)" as EHR
+rectangle "Финтех-домен" as FIN
+rectangle "ИИ-домен" as AI
+rectangle "Фарма/Электроника" as PHARMA
+
+rectangle "Data Platform (Lakehouse + Governance)" as DP
+rectangle "MDM/Customer-360" as MDM
+rectangle "BI/Портал самообслуживания" as PORTAL
+
+' Потоки
+EHR --> DP : События визитов, счета, агрегаты (без PHI)
+FIN --> DP : События платежей, кредиты
+PHARMA --> DP : События инвентаря, телеметрия
+AI <--> EHR : Медданные по контрактам API (не в аналитику)
+AI --> DP : Агрегированные прогнозы, метрики качества
+
+DP --> MDM : Обогащение данных (золотые ID клиентов/пациентов)
+MDM --> DP : Customer-360, дедупликация
+
+DP --> PORTAL : Готовые витрины
+PORTAL --> BU : Отчёты, дешборды
+PORTAL --> DA : Конструктор отчётов, поиск данных
+
+@enduml
