@@ -1,0 +1,59 @@
+@startuml Future 2.0 – Data Platform
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Container.puml
+
+Person(bu, "Бизнес-пользователь", "Строит отчёты и анализирует показатели")
+Person(da, "Аналитик/продукт", "Работает с витринами, моделями, KPI")
+Person(de, "Data Engineer", "Создаёт пайплайны, витрины, поддерживает платформу")
+Person(co, "Комплаенс/ИБ", "Контролирует доступы, политики, аудит")
+
+System_Boundary(future20, "Future 2.0 – Data Platform") {
+    Container(portal, "Портал самообслуживания", "React + Power BI Embedded", "Каталог данных, конструктор отчётов, публикация дашбордов")
+    Container(bi, "BI-система", "Power BI", "Аналитические отчёты и визуализация")
+    Container(lake, "Data Lakehouse", "Object Storage + Delta/Iceberg", "Хранение данных (raw/curated/semantic)")
+    Container(compute, "Вычислительный слой", "Spark/DBT/Scheduler", "Трансформации, агрегации, расчёт витрин")
+    Container(catalog, "Каталог данных", "OpenMetadata/Unity/Glue", "Поиск, описание, линейка, владельцы")
+    Container(gov, "Data Governance & IAM", "RBAC/ABAC, RLS/CLS", "Политики доступа, маскирование, аудит")
+    Container(stream, "Streaming/Event Platform", "Kafka/Pulsar", "Доменные события, контрактные схемы")
+    Container(api, "API-шлюз и интеграции", "REST/gRPC", "Контрактное взаимодействие")
+    Container(mdm, "MDM / Customer-360", "Golden ID", "Дедупликация клиентов/пациентов")
+    Container(obs, "Observability & Data Quality", "DQ-тесты, мониторинг", "SLO, lineage, алерты")
+    Container(legacy, "Legacy DWH", "SQL Server 2008", "Старое ядро с бизнес-логикой (временный домен)")
+}
+
+System_Boundary(domains, "Операционные домены") {
+    Container(ehr, "Клиники (EHR)", "Медицинская система", "Визиты, счета, персонал")
+    Container(fin, "Финтех-ядро", "Java/Golang", "Платежи, кредиты, счета")
+    Container(ai, "ИИ-сервисы", "Python", "Анализ медизображений, прогнозы")
+    Container(pharma, "Фарма/электроника", "ERP/MES/IoT", "Производство, инвентарь, телеметрия")
+}
+
+' --- Связи пользователей
+Rel(bu, portal, "Формирует отчёты, ищет данные")
+Rel(da, portal, "Ищет, строит витрины")
+Rel(de, compute, "Разрабатывает пайплайны")
+Rel(co, gov, "Задаёт политики и проверяет аудит")
+
+' --- Взаимодействия внутри платформы
+Rel(portal, bi, "Использует для визуализаций")
+Rel(portal, catalog, "Поиск и описание данных")
+Rel(bi, lake, "SQL/DirectQuery")
+Rel(gov, bi, "Политики доступа, RLS/CLS")
+Rel(gov, lake, "Маскирование, аудит")
+Rel(api, stream, "Публикация/чтение событий")
+Rel(stream, lake, "Загрузка данных")
+Rel(api, lake, "Интеграция по API")
+Rel(compute, lake, "Трансформации и агрегации")
+Rel(catalog, lake, "Метаданные и линеаж")
+Rel(mdm, compute, "Золотые идентификаторы")
+Rel(obs, stream, "Мониторинг потоков")
+Rel(obs, compute, "Качество и задержки")
+Rel(legacy, bi, "Отчёты (пока)")
+Rel(legacy, compute, "Инкрементальные выгрузки")
+
+' --- Внешние домены
+Rel(ehr, api, "События: визит, счёт")
+Rel(fin, api, "События: платёж, кредит")
+Rel(pharma, api, "События: инвентарь, телеметрия")
+Rel(ai, api, "Контрактные медданные (не в витрину)")
+
+@enduml
